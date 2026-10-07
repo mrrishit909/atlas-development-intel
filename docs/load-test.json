@@ -1,0 +1,26 @@
+{
+ "base": "http://127.0.0.1:8550",
+ "httpClients": 32,
+ "seconds": 10,
+ "http": {
+  "requests": 4755,
+  "rps": 476,
+  "p50": 52.6,
+  "p95": 169.4,
+  "p99": 215.8,
+  "errors": 0,
+  "rateLimited": 0
+ },
+ "websocket": {
+  "requested": 2000,
+  "open": 2000,
+  "failed": 0,
+  "openedInMs": 234,
+  "analyzeStatus": 201,
+  "analyzeMs": 504,
+  "conveneStatus": 201,
+  "conveneMs": 177,
+  "progressMessagesDelivered": 66001,
+  "perSubscriber": 33
+ }
+}

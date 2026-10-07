@@ -1,0 +1,96 @@
+// Records the demo scenario as a captioned video (docs/video/demo.webm; convert with ffmpeg to mp4). Drives the static export
+// served by scripts/serve.ts on :8559 (BASE env to match). Captions are an overlay injected for the recording only.
+import { chromium, type Page } from "@playwright/test";
+import { mkdirSync, renameSync } from "node:fs";
+
+const url = process.env.URL ?? "http://127.0.0.1:8559/";
+const browser = await chromium.launch({ channel: "chrome", headless: process.env.HEADFUL !== "1", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
+mkdirSync("docs/video", { recursive: true });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: "docs/video", size: { width: 1280, height: 720 } } });
+const page = await ctx.newPage();
+const wait = (ms: number) => page.waitForTimeout(ms);
+async function caption(p: Page, text: string, ms = 3500) {
+  await p.evaluate((t) => {
+    let el = document.getElementById("rec-caption");
+    if (!el) { el = document.createElement("div"); el.id = "rec-caption"; el.style.cssText = "position:fixed;left:50%;bottom:62px;transform:translateX(-50%);z-index:99;max-width:820px;padding:10px 16px;border-radius:10px;background:rgba(3,5,10,.88);border:1px solid #5ef2c2;color:#e6ebf2;font:15px/1.4 system-ui;text-align:center;pointer-events:none"; document.body.appendChild(el); }
+    el.textContent = t;
+  }, text);
+  await wait(ms);
+}
+type S = { load: { status: string }; stage: string; view: string };
+const done = () => page.waitForFunction(() => (window as unknown as { __atlas: { state: () => S } }).__atlas.state().stage === "done", null, { timeout: 90_000 });
+
+await page.goto(url);
+await page.waitForFunction(() => (window as unknown as { __atlas?: { state: () => S } }).__atlas?.state().load.status === "ready", null, { timeout: 60_000 });
+await caption(page, "ATLAS: a development feasibility workspace where specialized agents read a site in parallel, calculators draw the envelope, and one model never reads everything.", 5500);
+const intro = page.getByLabel("Introduction");
+const scroll = async (n: number) => { for (let i = 0; i < n; i++) { await intro.evaluate((el) => el.scrollBy(0, 70)); await wait(110); } };
+await caption(page, "1,900 synthetic parcels in a port city, drawn at their existing heights. As you scroll, the city rises from a flat grid of lots.", 200);
+await scroll(40); await wait(3000);
+await caption(page, "Pick a parcel and the metro dives to the neighborhood and then the site. Five agents read their own slices in parallel.", 200);
+await scroll(26); await wait(3000);
+await caption(page, "The strongest model will see 5,812 tokens of findings, not the 18,285 tokens the five agents read: opus never sees comps, rule text or hazard records.", 200);
+await scroll(26); await wait(3500);
+await page.getByRole("button", { name: "Open the workspace" }).click();
+await caption(page, "The metro: every parcel, colored by zoning district. 410 Cannery St is a 19,418 sf surface lot in CM-2, inside a transit overlay and a flood zone.", 4500);
+await page.getByRole("button", { name: /410 Cannery St/ }).click();
+await caption(page, "Selecting the parcel flies the camera from the metro into the neighborhood.", 4500);
+await page.getByRole("button", { name: "Analyze parcel" }).first().click();
+await caption(page, "Analyze: parcel and mobility agents on haiku, zoning, market and environment on sonnet, in parallel. Evidence packets flow from the site to each workspace.", 5000);
+await page.getByRole("button", { name: "Agent map" }).click();
+await caption(page, "The agent map shows the routing live. The zoning agent is only 55% sure about the height bonus: the rule refers to a map the text cannot resolve.", 6000);
+await done();
+await page.getByRole("button", { name: "Agent map" }).click();
+await caption(page, "One escalation: that single rule (191 tokens, against 1,261 for the whole district text) went to opus and came back at 88% with the overlay record. The other six constraints stand.", 7000);
+await caption(page, "The zoning envelope extrudes over the site: 75 ft plus a 20 ft bonus, FAR 5:1, 16,505 sf footprint. Every number is a calculator output with a section citation.", 6500);
+await page.getByRole("complementary", { name: "Parcels and findings" }).getByRole("button", { name: /height bonus/ }).click();
+await caption(page, "An evidence packet: the finding, the agent and the model it ran on, the call's tokens and cost, and the rule text behind it.", 5500);
+await page.getByRole("button", { name: "← back" }).click();
+await caption(page, "Three feasible programs fit inside the envelope. The tower candidate was rejected: 125 ft against a 95 ft limit.", 4500);
+await page.getByRole("tab", { name: /^Multifamily/ }).click();
+await caption(page, "Switch the program and the massing morphs, one floor fewer, while the financial metrics count to their new values: IRR 8.5%, yield on cost 5.94%.", 6500);
+await page.getByRole("tab", { name: /^Mixed-use \+ height bonus/ }).click();
+await caption(page, "The bonus program adds two floors but no floor area: FAR binds before height. IRR 8.8%, with 9 affordable units.", 5500);
+await page.getByRole("tab", { name: /^Mixed-use ★/ }).click();
+await page.getByLabel("Rent change").fill("-0.1");
+await caption(page, "What-if: rent down 10% and the IRR moves with it, from the same deterministic pro forma the financial agent used.", 5000);
+await page.getByLabel("Rent change").fill("0");
+await page.getByRole("button", { name: "Sun and shadow" }).click();
+await page.getByLabel("Sun hour").fill("9");
+await caption(page, "Layers transition over the same geometry: sun and shadow at 9:00, then traffic and pedestrian access with walk rings.", 5500);
+await page.getByLabel("Sun hour").fill("16");
+await wait(1800);
+await page.getByRole("button", { name: "Traffic" }).click(); await page.getByRole("button", { name: "Pedestrian access" }).click();
+await caption(page, "Traffic particles follow the nearby roads by AADT; the walk rings are 2.5, 5 and 10 minutes.", 5000);
+await page.getByRole("complementary", { name: "Inspector" }).evaluate((el) => el.scrollTo({ top: 99999, behavior: "smooth" }));
+await caption(page, "The committee challenges its own inputs. Retail income is unsupported: 14.2% vacancy and free-rent concessions. No floodproofing cost in a flood zone, and 24 months of pipeline supply: both weak.", 8000);
+await caption(page, "It re-runs the pro forma with those adjusted and re-ranks: mixed-use stays first at 7.6% IRR against 9.5% as submitted. The bonus program falls to third.", 7000);
+await page.getByRole("button", { name: "Costs" }).click();
+await caption(page, "Costs: $0.65 for the run at list prices. The two opus calls are 2 of 11 calls but $0.52 of the $0.65; the committee's output is the expensive part.", 7500);
+await page.getByRole("button", { name: "Costs" }).click();
+await page.getByRole("complementary", { name: "Inspector" }).evaluate((el) => el.scrollTo({ top: 99999, behavior: "smooth" }));
+await page.getByRole("button", { name: /Approve and export/ }).click();
+await caption(page, "Approval is a human gate. It refuses until the unsupported assumption is acknowledged, then exports the committee memo with the flag and the evidence it asks for.", 5500);
+await page.getByRole("dialog").getByRole("checkbox").check();
+await page.getByRole("dialog").getByRole("button", { name: "Approve and export" }).click();
+await caption(page, "Approved. In Docker this writes the hash-chained audit log, and the parcel geometry comes from PostGIS.", 4500);
+await page.getByRole("button", { name: /Failure lab/ }).click();
+await page.getByRole("menuitem", { name: /market-agent provider outage/ }).click();
+await page.getByRole("button", { name: "Analyze again" }).click();
+await page.getByRole("button", { name: "Agent map" }).click();
+await caption(page, "Failure: the market agent's provider is down on every tier. Retries, escalation to opus, then it fails; the run is partial.", 7000);
+await done();
+await caption(page, "The committee still convenes and marks everything that depended on market evidence unsupported, instead of inventing rents.", 6000);
+await page.getByRole("button", { name: "Agent map" }).click();
+await page.keyboard.press("l");
+await caption(page, "Every fact is also in tables: the list view works without WebGL or motion.", 4500);
+await page.keyboard.press("l");
+await page.getByRole("button", { name: "Reduced motion" }).click();
+await caption(page, "Reduced motion: camera travel, extrusion, morphs and particles become instant state changes; information and tasks stay the same.", 4500);
+await caption(page, "Synthetic data, simulated models, real routing. Code, tests and the write-up: mrrishit909/atlas-development-intel.", 4500);
+console.log(JSON.stringify(await page.evaluate(() => (window as unknown as { __atlas: { telemetry: () => unknown } }).__atlas.telemetry())));
+const v = page.video();
+await ctx.close();
+await browser.close();
+if (v) renameSync(await v.path(), "docs/video/demo.webm");
+console.log("wrote docs/video/demo.webm");

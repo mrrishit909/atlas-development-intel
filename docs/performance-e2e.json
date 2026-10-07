@@ -1,0 +1,24 @@
+{
+ "note": "headless Chrome with SwiftShader (software GL): FPS here is a floor, not the desktop GPU figure",
+ "fps": 6,
+ "frameP95Ms": 316.7,
+ "droppedFrames": 597,
+ "longTasks": 4,
+ "lcpMs": 168,
+ "inpMs": 816,
+ "cls": 0.021,
+ "contextLost": 0,
+ "sceneLoadMs": 1,
+ "shaderCompileMs": null,
+ "render": {
+  "calls": 10,
+  "triangles": 22948,
+  "points": 50200,
+  "geometries": 10,
+  "textures": 2,
+  "programs": 7
+ },
+ "objects": 51900,
+ "analyzeMsWithSimulatedLatency": 4086,
+ "jsBytesTransferred": 1557230
+}

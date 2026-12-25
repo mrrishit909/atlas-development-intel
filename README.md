@@ -132,6 +132,8 @@ flowchart LR
 | API (14 tests, every body validated against the published OpenAPI 3.1) | authz matrix (none / unknown / viewer / operator); tenant escape (another tenant 404s on ids and prefixes; RLS blocks WHERE-less and spatial queries and a cross-tenant insert on the PostGIS tables, with an empty `app.tenant`); GeoJSON out of PostGIS, district and bbox filters, cursor pagination over all 1,900 parcels, `ST_DWithin` neighbours; the workflow persisted with its Appendix C rows; idempotent replay and 409; chaos through the API; approval gated on role, on a convened committee and on unsupported assumptions; audit chain valid; structured 503, trace propagation, 429 headers; WebSocket progress |
 | Playwright (9 journeys) | the section 17 walk with deep-link restore (including camera distances, the extruded envelope height, the massing slots morphing, animated metrics, layer fades); reduced motion (instant states); keyboard only; 429 storm; market outage and recovery; city-data outage and recovery; GPU context loss and recovery; the stress scene; visual baselines of three motion states (city rising, site with the massing, agent map) |
 
+The visual baselines are macOS renders, so `tests/e2e/visual.spec.ts` runs on macOS only and skips on Linux CI, where other system fonts and software WebGL change a few percent of the pixels.
+
 ## Performance and observability
 
 - **Browser, real GPU** (Chrome on Apple silicon, headless with Metal, recorded over the whole 2 min 42 s demo): 60 FPS, p95 frame
